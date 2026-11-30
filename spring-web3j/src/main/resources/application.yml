@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: pompidou-visit-badge
+
+  # 담당 C 몫 — 체크인(visit_record)·뱃지(badge_record) 트랜잭션 상태를 저장하는 곳.
+  # 기본값은 docker 없이 brew 로 올린 로컬 PostgreSQL 기준이다. bash scripts/postgres.sh 로 준비.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/pompidou_visit}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Postgres 가 꺼져 있으면 "느리게 실패"가 아니라 "빠르게 실패"하도록 3초로 줄인다
+      # (blockchain-java-basics 4주차와 같은 이유 — JPA 가 컨텍스트 로딩 시점에 DataSource 를 요구한다).
+      connection-timeout: 3000
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+    hibernate:
+      # PoC 단계라 엔티티로 스키마를 맞춘다. 운영이라면 Flyway/Liquibase 로 바꿔야 한다.
+      ddl-auto: update
+
+chain:
+  # Anvil 기본값. scripts/anvil.sh 로 띄운다.
+  rpc-url: http://127.0.0.1:8545
+  chain-id: 31337
+
+  # Anvil 이 콘솔에 찍어 주는 0번 계정의 개인키 — 체크인·뱃지 발급을 모두 서명하는 operator 지갑.
+  # 전 세계가 아는 공개된 테스트 키다. 메인넷에 쓰면 즉시 털린다.
+  private-key: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+
+  receipt-poll-interval-ms: 300
+  receipt-poll-attempts: 40
+
+badge:
+  # "도장깨기" 완주의 기준 — 퐁피두센터 한화 현재/예정 전시(2026-11 기준)를 그대로 매핑했다.
+  # 전시가 바뀌면 이 목록만 고치면 된다. 코드(VisitRegistry/BadgeService)는 그대로다.
+  required-exhibitions:
+    - CHAGALL          # 샤갈, 너머의 여정 (2026.11.24 ~ 2027.03.28)
+    - ANTHROPIC_AS      # AS____AS POSSIBLE — 한화 x 앤트로픽 아트 커미션 (~2026.12.06)
+    - GARDEN_PROJECT    # 정원 프로젝트: 새겨지는 것들 (2026.09.06 ~ 2027.03.07)
+    - REFIK_ANADOL      # 레픽 아나돌, 기계 기억: 우주 (2026.12.12 ~ 2027.03.28)
+
+logging:
+  level:
+    com.study.pompidou: DEBUG
